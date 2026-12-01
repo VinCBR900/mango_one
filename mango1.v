@@ -4,7 +4,7 @@
 
 /**
 ; ==========================================
-; uBASIC6502 fork of mango_one  v1.7
+; uBASIC6502 fork of mango_one  v1.8
 ; Original monitor and emulator by sehugg
 ; Modifications by Vincent Crabtree, Mar 2026
 ;
@@ -17,11 +17,26 @@
 ; The Demo has a Showcase program embedded.
 ; Type LIST to see it and RUN to, er, RUN it
 ;
-; KEYBOARD CHEAT SHEET (surrogates for shift-lost chars):
-;   ` -> "    [ -> (    ] -> )    \ -> *    ' -> +
-;   = - , . / work as labelled.  : < > work as labelled.
-;   % and ; are unavailable (shift state lost in browser).
+; KEYBOARD: all keys type their own label, shift included
+;   (surrogate/remap scheme below removed in v1.8 - see that entry).
 ;
+; v1.8 (Dec 2026) Keymap reset following upstream fix of issue #241
+;   - 8bitworkshop (src/platform/verilog.ts) now derives keycode from
+;     event.key (shift-aware ASCII), not the raw browser keyCode. Fixed
+;     upstream by sehugg, commit 3a5c6ab, 18 Aug 2026.
+;   - remap_key's v1.2-1.7 lookup table translated specific OLD
+;     (broken) keyCode|0x80 values to the ASCII the user meant. Those
+;     table entries are now stale 8-bit constants that collide with
+;     DIFFERENT, now-correct (ASCII|0x80) codes - e.g. entry 8'hBD
+;     was "- key" under the old bug, but 0xBD is now the correct code
+;     for '=' (0x3D|0x80), so the stale entry would silently rewrite
+;     '=' to '-'. Every entry in the table has the same failure mode.
+;   - remap_key reset to a straight bit7-strip passthrough. All BASIC
+;     syntax characters, including the previously-unreachable % and ;
+;     and the previously shift-lost ( ) " , now arrive correctly with
+;     no remapping needed.
+;   - No other files or logic affected (IRQ/ESC detect, keystrobe
+;     handshake, Enter/Backspace handling are unchanged pre/post-fix).
 ; v1.7 (Mar 2026) Code review fixes: More keyboard remapping
 ;   - Embedded ROM & Showcase code as Verilog Header since issues  with
 ;   $readmemh in 8bitworkshop
@@ -148,30 +163,20 @@ module apple1_top(clk, reset, hsync, vsync, rgb, keycode, keystrobe);
   cpu6502 cpu(clk, reset, AB, DI, DO, WE, IRQ, NMI, RDY);
 
   // ---------------------------------------------------------------------------
-  // remap_key: browser keyCode|0x80 -> ASCII for Kowalski IO_IN
+  // remap_key -- keycode (bit7=key-down flag) -> plain 7-bit ASCII for Kowalski IO_IN
   //
-  // 8bitworkshop delivers keyCode|0x80. keyCode is the physical key position,
-  // not the character — shift state is lost for digit-row keys.
-  //
+  // Does: strips the key-down flag (bit 7) set by the 8bitworkshop Verilog
+  //   platform. As of the upstream fix for issue #241 (3a5c6ab, 18 Aug 2026),
+  //   bits[6:0] are already the correct shift-aware ASCII for the key typed,
+  //   so no per-key translation is needed -- see v1.8 changelog above.
+  // Inputs:  kc  - 8-bit keycode from the keycode port (bit7 = key down)
+  // Outputs: remap_key - 7-bit ASCII value of the key typed
+  // Clobbers: none (pure combinational function)
   // ---------------------------------------------------------------------------
   function [7:0] remap_key;
     input [7:0] kc;
     begin
-      case (kc)
-         8'hC0: remap_key = 8'h2b; // ` key  -> '"'
-         8'hDE: remap_key = 8'h22; // ' key  -> '+'      
-         8'hBD: remap_key = 8'h2D; // - key  -> '-'
-         8'hBB: remap_key = 8'h3D; // = key  -> '='
-         8'hDB: remap_key = 8'h28; // [ key  -> '('
-         8'hDD: remap_key = 8'h29; // ] key  -> ')'
-         8'hBC: remap_key = 8'h2C; // , key  -> ','
-         8'hBE: remap_key = 8'h2E; // . key  -> '.'
-         8'hBF: remap_key = 8'h2F; // / key  -> '/'
-         8'hDC: remap_key = 8'h2A; // \ key  -> '*'
-         8'h60: remap_key = 8'h2a; // ' key  -> '+'
-         
-        default: remap_key = kc & 8'h7F;  // strip bit7: 8bitworkshop delivers keyCode|0x80
-      endcase
+      remap_key = kc & 8'h7F;
     end
   endfunction
 

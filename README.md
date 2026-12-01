@@ -7,7 +7,7 @@ Modifications:
 
 - Replaced 256-byte ROM Monitor with 2 kB uBASIC6502 at $F800
 - Modified Verilog to map [Kowalski 6502 Simulator](http://retro.hansotten.nl/6502-sbc/kowalski-assembler-simulator/) addresses for BASIC I/O in the emulated Hardware
-- Modified keyboard handler to remap keys for BASIC syntax "*/-=+*%
+- (v1.2-1.7) Keyboard handler remapped keys for BASIC syntax "*/-=+*% to work around [8bitworkshop issue #241](https://github.com/sehugg/8bitworkshop/issues/241) (keycode was raw browser keyCode, not ASCII). As of v1.8, that remap is removed: sehugg fixed #241 upstream (commit 3a5c6ab, 18 Aug 2026) so keycode now delivers true shift-aware ASCII directly, and every key types its own label.
 
 All other code remains unchanged. Original project copyright (sehugg) retained.
 
