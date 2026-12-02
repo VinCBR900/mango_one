@@ -24,17 +24,9 @@
 ;   - 8bitworkshop (src/platform/verilog.ts) now derives keycode from
 ;     event.key (shift-aware ASCII), not the raw browser keyCode. Fixed
 ;     upstream by sehugg, commit 3a5c6ab, 18 Aug 2026.
-;   - remap_key's v1.2-1.7 lookup table translated specific OLD
-;     (broken) keyCode|0x80 values to the ASCII the user meant. Those
-;     table entries are now stale 8-bit constants that collide with
-;     DIFFERENT, now-correct (ASCII|0x80) codes - e.g. entry 8'hBD
-;     was "- key" under the old bug, but 0xBD is now the correct code
-;     for '=' (0x3D|0x80), so the stale entry would silently rewrite
-;     '=' to '-'. Every entry in the table has the same failure mode.
-;   - remap_key reset to a straight bit7-strip passthrough. All BASIC
-;     syntax characters, including the previously-unreachable % and ;
-;     and the previously shift-lost ( ) " , now arrive correctly with
-;     no remapping needed.
+;   - remap_key's v1.2-1.7 lookup table translated specific broken
+;     keyCode|0x80 values which are now stale e.g. entry 8'hBD
+;     was "-" key before, but 0xBD is now correct code for '='.
 ;   - No other files or logic affected (IRQ/ESC detect, keystrobe
 ;     handshake, Enter/Backspace handling are unchanged pre/post-fix).
 ; v1.7 (Mar 2026) Code review fixes: More keyboard remapping
